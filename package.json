@@ -1,6 +1,7 @@
 {
   "name": "handfinity",
   "version": "1.0.0",
+  "license": "MIT",
   "description": "Handfinity : interface gestuelle pour remplacer progressivement la souris et le clavier sur PC.",
   "scripts": {
     "dev": "npm run dev -w hub",
@@ -23,7 +24,6 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/nlabrazi/handfinity/issues"
