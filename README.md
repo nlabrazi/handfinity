@@ -1,142 +1,240 @@
-<a name="readme-top"></a>
+<a id="readme-top"></a>
 
 <!-- PROJECT SHIELDS -->
 [![Contributors][contributors-shield]][contributors-url]
 [![Forks][forks-shield]][forks-url]
 [![Stargazers][stars-shield]][stars-url]
 [![Issues][issues-shield]][issues-url]
-[![ISC License][license-shield]][license-url]
+[![MIT License][license-shield]][license-url]
 [![LinkedIn][linkedin-shield]][linkedin-url]
 
+<!-- TABLE OF CONTENTS -->
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#description">Description</a></li>
+        <li><a href="#privacy-and-webcam-processing">Privacy &amp; Webcam Processing</a></li>
+        <li><a href="#gesture-engine-and-controls">Gesture Engine &amp; Controls</a></li>
+        <li><a href="#planned-features">Planned Features</a></li>
+        <li><a href="#built-with">Built With</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#usage">Usage</a></li>
+        <li><a href="#tests">Tests</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#contributing">Contributing</a>
+      <ul>
+        <li><a href="#license">License</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </li>
+  </ol>
+</details>
+
 <!-- ABOUT THE PROJECT -->
-# 🖐️ Handfinity
+<a id="about-the-project"></a>
+# 🖐️ About The Project — Handfinity
 
 <p align="center">
-  <a href="http://localhost:3000">
-    <img src="public/screenshot.png" alt="Handfinity Screenshot" width="100%" height="400" />
+  <a href="https://github.com/nlabrazi/handfinity">
+    <img src="public/screenshot.png" alt="Handfinity Screenshot" width="100%" />
   </a>
 </p>
 
+<a id="description"></a>
 ### ℹ️ Description
 
-**Handfinity** est une **interface gestuelle par webcam** visant à remplacer la **souris et le clavier sur PC** dans toutes les applications existantes.
+**Handfinity** is a privacy-first, webcam-based gesture interface designed to progressively replace the **mouse and keyboard on PC** across everyday desktop applications. Organized as an **npm Workspaces** monorepo, it combines a shared computer-vision and gesture-recognition core with web diagnostic tools and a native Windows Electron desktop app.
 
-- 🧭 **Trois applications complémentaires** :
-  - **Accueil (`apps/hub`)** : Page de présentation du produit avec identité visuelle animée et accès au laboratoire.
-  - **Vision Playground (`apps/playground`)** : Laboratoire web de diagnostic des identités, postures, pointeurs et commandes simulées.
-  - **Handfinity Desktop (`apps/desktop`)** : Application bureau Electron autonome (Windows 11 x64) déplaçant le vrai curseur système en arrière-plan.
-- 📦 **Deux packages partagés** :
-  - **`@handfinity/vision`** : Acquisition webcam, détection MediaPipe HandLandmarker (GPU avec repli CPU) et session de suivi.
-  - **`@handfinity/engine`** : Suivi d'identités à deux mains, reconnaissance 3D des postures, lissage, pause gestuelle et génération de commandes d'entrée.
-- ⚡ **Stack technique** : Vue 3, Vite, TypeScript, Tailwind CSS v4, Electron 45, MediaPipe Tasks Vision, Vitest et Biome v2.
+- 🧭 **Three complementary applications (`apps/`)**:
+  - **Hub (`apps/hub`)**: Product landing page with GSAP animations and embedded access to the diagnostic playground.
+  - **Vision Playground (`apps/playground`)**: Web diagnostic lab for inspecting tracked hand identities, 3D poses, pointer stability, active-zone mapping, and simulated input commands.
+  - **Handfinity Desktop (`apps/desktop`)**: Standalone **Electron 45** desktop application (Windows 11 x64) driving the real OS cursor and keyboard in the background, complete with a **Windows System Tray**, a separate **on-top HUD status capsule**, and a **draggable transparent focusless overlay virtual keyboard** (`focusable: false`, `WS_EX_NOACTIVATE`).
+- 📦 **Two shared workspace packages (`packages/`)**:
+  - **`@handfinity/vision`**: Local webcam capture, MediaPipe `HandLandmarker` (GPU with automatic CPU fallback), offline local WASM/model asset loading (`npm run setup:assets`) with CDN fallback, and tracking session lifecycle.
+  - **`@handfinity/engine`**: Dual-hand identity tracking, 3D posture recognition, *One Euro Filter* adaptive smoothing, early chord-onset freeze for click precision, active-zone projection, gesture pause, and normalized input command generation.
+- ⚙️ **Quality & automation**: Shared `@nlabrazi/config-biome` linting/formatting, `@nlabrazi/config-vitest` unit testing with per-workspace coverage thresholds, Jenkins CI (`nabster-ci` on Node 24), Docker dev/static builds, and Renovate (`dev-platform` base preset).
 
-Consultez l'[architecture technique](docs/architecture.md) et la [roadmap](docs/roadmap.md) pour le détail des prochaines étapes (SendInput, clics, glisser-déposer, défilement et clavier virtuel).
-
----
-
-## ⚖️ Confidentialité & Utilisation de la Webcam
-
-1. **Traitement 100 % local** : La webcam et **MediaPipe Tasks Vision** s'exécutent localement dans le navigateur ou dans l'application Electron. Aucune image n'est envoyée vers un serveur.
-2. **Contrôle explicite** : **Start camera** démarre la capture ; **Stop camera** libère immédiatement les pistes vidéo et le détecteur. L'application bureau restreint les permissions à la seule vidéo de son origine interne `handfinity://app/`.
+See [docs/architecture.md](docs/architecture.md) and [docs/roadmap.md](docs/roadmap.md) for deep technical details and milestones.
 
 ---
 
-## 🎮 Moteur de Reconnaissance Gestuelle
+<a id="privacy-and-webcam-processing"></a>
+### ⚖️ Privacy & Webcam Processing
 
-Le socle partagé repose sur `@handfinity/vision` et `@handfinity/engine` :
-
-- 🖱️ **Suivi de deux mains (`createHandIdentityTracker`)** : Associe jusqu'à deux mains entre les images, tolère une occultation brève (120 ms) et détecte les croisements ambigus.
-- 🎯 **Postures 3D stabilisées (`createHandPoseTracker`)** : Reconnaît `pointing`, `open-palm`, `pinch` (avec hystérésis entrée/sortie) et `unknown` à partir des repères `{ x, y, z }`.
-- 📌 **Main de contrôle automatique (`createHandPointerTracker`)** : La main qui pointe prend le contrôle ; si les deux mains pointent, la main déjà active conserve la priorité.
-- ⏸️ **Pause volontaire (`createGestureControl`)** : Maintenir la paume ouverte pendant **1,5 seconde** suspend ou reprend l'émission des commandes, avec relâchement obligatoire entre deux basculements.
-- ⌨️ **Commandes normalisées (`createGestureEngine`)** : Produit les commandes consommées à l'identique par le simulateur du Playground et par le contrôleur système de Handfinity Desktop.
+1. **100% local processing**: Webcam capture and **MediaPipe Tasks Vision** run entirely on your machine inside the browser or Electron desktop app. No video frames or landmarks are ever transmitted to an external server.
+2. **Offline-capable MediaPipe assets**: Run `npm run setup:assets` to bundle MediaPipe WASM binaries and the `hand_landmarker.task` model under `public/mediapipe/`, with automatic CDN fallback when local assets are absent.
+3. **Explicit user control**: **Start camera** initiates capture; **Stop camera** immediately releases video tracks and disposes the detector. The Electron desktop app restricts media permissions strictly to its internal `handfinity://app/` origin.
 
 ---
 
-## 🚀 Progression & Roadmap
+<a id="gesture-engine-and-controls"></a>
+### 🎮 Gesture Engine & Controls
 
-La feuille de route détaillée est disponible dans [`docs/roadmap.md`](docs/roadmap.md) :
+The shared `@handfinity/vision` and `@handfinity/engine` core produces identical normalized input commands for both the web Playground simulator and the Windows Desktop input controller:
 
-- [x] **Phase 0 — Recadrage & Socle propre**
-  - [x] Unification du moteur dans `@handfinity/engine` et vision GPU/CPU dans `@handfinity/vision`
-  - [x] Découplage de `apps/desktop` (interface bureau autonome) et conservation de `apps/hub` + `apps/playground`
-  - [x] Déplacement du curseur Windows en arrière-plan, sélection automatique de la main et pause gestuelle
-- [x] **Phase 1 — Couche d'entrée système Windows (Souris & Clavier)**
-  - [x] Clics gauche/droit, maintien de bouton (glisser-déposer), molette, frappe clavier et relâchement de sécurité (`ReleaseAll`)
-- [x] **Phase 2 — Ergonomie & précision du pointeur**
-  - [x] Ancrage stable sur la paume (`palmPosition`), filtre adaptatif *One Euro Filter* et zone active configurable (`createActiveZoneMapper`)
-- [x] **Phase 3 — Modèle gestuel multimodal (Saisir au poing, accords de doigts, Joystick Scroll)**
-  - [x] **☝️ 1 doigt** (déplacement), **✌️ 2 doigts** (clic gauche), **🤟 3 doigts** (clic droit), **✊ poing fermé 0,6 s** (saisir & glisser par la paume), **🤏 pincement + haut/bas** (défilement continu joystick)
-- [x] **Phase 4 — Clavier virtuel pop-up & Overlay sans perte de focus**
-  - [x] Clavier virtuel pop-up modal et fenêtre overlay transparente dédiée (`focusable: false`, `WS_EX_NOACTIVATE`) pour saisir du texte dans n'importe quelle application Windows sans lui voler le focus
-  - [x] Déclenchable sur demande via geste bimanuel dédié (rapprocher puis écarter les paumes 👐), raccourci ou menu Tray
-- [ ] **Phase 5 — Expérience quotidienne & distribution**
-  - [x] Embarquement local des fichiers WASM et du modèle MediaPipe (`npm run setup:assets`) avec repli automatique sur CDN
-  - [x] Barre système Windows (System Tray) avec minimisation en arrière-plan et suivi caméra ininterrompu
-  - [ ] Persistance des réglages et installeur Windows (`electron-builder`)
+- 🖱️ **Dual-hand identity tracking (`createHandIdentityTracker`)**: Matches up to two hands across frames, handles brief occlusions (120 ms), and flags ambiguous crossings.
+- 🎯 **Stabilized 3D postures (`createHandPoseTracker`)**: Recognizes pointing, finger chords, fist grab, pinch, and open palm with entry/exit hysteresis from 3D landmarks `{ x, y, z }`.
+- 🧭 **Precision pointer & active zone (`createHandPointerTracker`, `createActiveZoneMapper`)**: Palm-anchored cursor control with *One Euro Filter* smoothing and configurable active-zone projection to all four screen corners.
+- ⌨️ **Multimodal gesture vocabulary**:
+  - **☝️ 1 finger (Index)**: Move cursor across the active zone.
+  - **✌️ 2 fingers (Index + Middle)**: Left click (with early chord-onset cursor freeze).
+  - **🤟 3 fingers (Index + Middle + Ring)**: Right click.
+  - **✊ Closed fist (0.6 s hold with progress bar)**: Grab & drag using palm movement (also used to drag the overlay keyboard).
+  - **🤏 Pinch + Up/Down**: Continuous joystick-style scrolling.
+  - **🖐️ Open palm (1.5 s hold)**: Pause or resume command emission (`createGestureControl`).
+  - **👐 Palms together then apart**: Toggle the floating focusless virtual keyboard overlay.
+- 🛡️ **Emergency stop (`apps/desktop`)**: Click **Stop Windows pointer** or press **`Ctrl + Alt + Esc`** at any time to immediately release OS input control (`ReleaseAll`).
 
 ---
 
-## Utiliser Handfinity
+<a id="planned-features"></a>
+## 🚀 Planned Features
 
-1. **Démarrer la caméra** : cliquer sur **Start camera**.
-2. **Contrôler la souris et le clavier avec les gestes** :
-   - **☝️ 1 doigt (Index)** : Déplacer le curseur (zone active projetée aux 4 coins).
-   - **✌️ 2 doigts (Index + Majeur)** : Clic gauche.
-   - **🤟 3 doigts (Index + Majeur + Annulaire)** : Clic droit.
-   - **✊ Poing fermé (0,6 s avec jauge)** : Saisir & Glisser (*Grab & Drag* piloté par la paume).
-   - **🤏 Pincement + Haut/Bas** : Défilement continu type « Joystick ».
-   - **🖐️ Paume ouverte (1,5 s)** : Mettre en pause / reprendre.
-   - **👐 Paumes jointes puis écartées** : Afficher ou masquer le clavier virtuel pop-up.
-3. **Contrôler Windows (`apps/desktop`)** : cliquer sur **Enable Windows pointer**. Utiliser **Stop Windows pointer** ou **`Ctrl + Alt + Esc`** pour désactiver immédiatement le contrôle.
+Detailed roadmap and phase history are tracked in [docs/roadmap.md](docs/roadmap.md):
+
+- [x] **Phase 0–2**: Unified `@handfinity/vision` + `@handfinity/engine` workspaces, Windows OS mouse/keyboard input layer, palm-anchored pointer with *One Euro Filter* and active-zone mapping
+- [x] **Phase 3**: Multimodal gesture model (finger-chord clicks, fist grab & drag, pinch joystick scroll)
+- [x] **Phase 4**: Bimanual-toggled transparent focusless virtual keyboard overlay (`WS_EX_NOACTIVATE`), draggable across its full surface, plus dedicated top-of-screen HUD status capsule
+- [x] **Phase 5 (in progress)**: Offline local MediaPipe WASM/model bundling (`npm run setup:assets`) and Windows System Tray with background tracking
+- [ ] Settings persistence across sessions
+- [ ] Distributable Windows installer (`electron-builder`)
 
 ---
 
-## 💻 Installation & Démarrage
+<a id="built-with"></a>
+### 🏗️ Built With
 
-### Prérequis
-* **Node.js 24** et npm.
-* Une webcam fonctionnelle.
-* Pour l'application bureau : **Windows 11 x64** (lancement direct ou depuis WSL2). Voir le [guide Desktop](apps/desktop/README.md).
+* [![Vue.js][Vue.js]][Vue-url]
+* [![Vite][Vite.io]][Vite-url]
+* [![TypeScript][TypeScript.io]][TypeScript-url]
+* [![Tailwind CSS][TailwindCSS.io]][TailwindCSS-url]
+* [![Electron][Electron.io]][Electron-url]
+* [![MediaPipe][MediaPipe.io]][MediaPipe-url]
+* [![Vitest][Vitest.io]][Vitest-url]
+* [![Biome][Biome.io]][Biome-url]
+* [![Docker][Docker.io]][Docker-url]
 
-### Lancer en local
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- GETTING STARTED -->
+<a id="getting-started"></a>
+# ✅ Getting Started
+
+<a id="prerequisites"></a>
+### 📋 Prerequisites
+
+- **Node.js 24+** and **npm** (workspaces)
+- A working webcam
+- **Windows 11 x64** (native or launched from WSL2) for `apps/desktop` — see [apps/desktop/README.md](apps/desktop/README.md)
+- Optional: **Docker & Docker Compose** for running the web Hub and Playground containers
+
+<a id="installation"></a>
+### 💻 Installation
 
 ```bash
-# 1. Installer les dépendances
+# Clone the repository
+git clone https://github.com/nlabrazi/handfinity.git
+cd handfinity
+
+# Install workspace dependencies
 npm ci
 
-# 2. Ouvrir l'accueil et le Playground web (http://localhost:3000)
-npm run dev
-
-# 3. Lancer l'application bureau Electron Windows
-npm run dev:desktop
+# Optional: prepare local offline MediaPipe WASM binaries & hand_landmarker.task model
+npm run setup:assets
 ```
 
----
+<a id="configuration"></a>
+### 🧩 Configuration
 
-## 🛠️ Scripts Disponibles
+- **GitHub Packages registry**: Shared `@nlabrazi/*` packages are resolved through `.npmrc` (`@nlabrazi:registry=https://npm.pkg.github.com`).
+- **Offline MediaPipe assets**: `npm run setup:assets` copies `@mediapipe/tasks-vision` WASM files into `public/mediapipe/wasm` and downloads `hand_landmarker.task` into `public/mediapipe/models`. If skipped, `@handfinity/vision` falls back automatically to the remote CDN.
+- **Desktop guide**: Windows 11 / WSL2 execution details and overlay notes are documented in [apps/desktop/README.md](apps/desktop/README.md).
 
-| Commande | Description |
-| :--- | :--- |
-| `npm run dev` | Démarre l'accueil (`apps/hub`) et le Playground intégré sur le port 3000 |
-| `npm run dev -w playground` | Démarre le Playground autonome sur le port 3002 |
-| `npm run dev:desktop` | Compile et lance l'application Electron Windows |
-| `npm run build` | Compile les applications web (`playground` et `hub`) |
-| `npm run build:desktop` | Compile le processus Electron, le preload et l'interface bureau |
-| `npm run start:desktop` | Lance la dernière compilation bureau sans reconstruire |
-| `npm run check` | Vérifie le lint, le formatage et l'organisation des imports avec Biome |
-| `npm run lint` | Exécute le linter Biome |
-| `npm run format` | Formate le code avec Biome |
-| `npm test` | Exécute l'ensemble des tests unitaires sur tous les workspaces |
+<a id="usage"></a>
+### ▶️ Usage
 
----
+```bash
+# Launch the Hub and integrated Playground (http://localhost:3000)
+npm run dev
 
-## 📄 Licence & Contact
+# Launch the standalone Playground (http://localhost:3002)
+npm run dev -w playground
 
-Distribué sous licence **ISC** (voir `package.json`).
+# Build and launch the Windows Electron desktop app
+npm run dev:desktop
 
-- 👤 **Nabil Labrazi** : [Portfolio](https://nabster.dev) • [LinkedIn](https://linkedin.com/in/nabil-labrazi) • [Email](mailto:na.labrazi@gmail.com)
+# Build web apps (playground + hub) or desktop app
+npm run build
+npm run build:desktop
+npm run start:desktop
 
+# Or run web services via Docker Compose (ports 3000 & 3002)
+docker compose up --build
+```
+
+<a id="tests"></a>
+### 🧪 Tests
+
+```bash
+# Run Biome lint, formatting, and import checks
+npm run check
+
+# Run unit tests across all workspaces (Vitest)
+npm test
+
+# Run unit tests with per-workspace coverage thresholds
+npm run test:coverage
+```
+
+Workspace coverage thresholds enforced in Vitest: `@handfinity/engine` (90% lines), `@handfinity/vision` (90% lines), `apps/playground` (80% lines), `apps/desktop` (75% lines), `apps/hub` (15% lines).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- CONTRIBUTING -->
+<a id="contributing"></a>
+# 🙌 Contributing
+
+Contributions are welcome! Whether it is fixing a bug, improving gesture accuracy, expanding test coverage, or refining documentation, every contribution helps.
+
+To contribute:
+1. 🍴 Fork the repository
+2. 🔧 Create a feature branch (`git checkout -b feat/my-feature`)
+3. 💬 Commit your changes (`git commit -m "feat: add my feature"`)
+4. 🚀 Push your branch (`git push origin feat/my-feature`)
+5. 📨 Open a Pull Request
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- LICENSE -->
+<a id="license"></a>
+### 📄 License
+
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for full details.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- CONTACT -->
+<a id="contact"></a>
+### 📬 Contact
+
+- 💼 [LinkedIn][linkedin-url]
+- 🌐 [Portfolio](https://www.nabster.dev/)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- MARKDOWN LINKS & IMAGES -->
 [contributors-shield]: https://img.shields.io/github/contributors/nlabrazi/handfinity.svg?style=for-the-badge
 [contributors-url]: https://github.com/nlabrazi/handfinity/graphs/contributors
 [forks-shield]: https://img.shields.io/github/forks/nlabrazi/handfinity.svg?style=for-the-badge
@@ -145,7 +243,25 @@ Distribué sous licence **ISC** (voir `package.json`).
 [stars-url]: https://github.com/nlabrazi/handfinity/stargazers
 [issues-shield]: https://img.shields.io/github/issues/nlabrazi/handfinity.svg?style=for-the-badge
 [issues-url]: https://github.com/nlabrazi/handfinity/issues
-[license-shield]: https://img.shields.io/badge/License-ISC-blue.svg?style=for-the-badge
-[license-url]: https://github.com/nlabrazi/handfinity/blob/master/package.json
+[license-shield]: https://img.shields.io/badge/license-MIT-green?style=for-the-badge
+[license-url]: LICENSE
 [linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=for-the-badge&logo=linkedin&colorB=555
-[linkedin-url]: https://linkedin.com/in/nabil-labrazi
+[linkedin-url]: https://www.linkedin.com/in/nabil-labrazi/
+[Vue.js]: https://img.shields.io/badge/Vue_3-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white
+[Vue-url]: https://vuejs.org/
+[Vite.io]: https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white
+[Vite-url]: https://vite.dev/
+[TypeScript.io]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
+[TypeScript-url]: https://www.typescriptlang.org/
+[TailwindCSS.io]: https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white
+[TailwindCSS-url]: https://tailwindcss.com/
+[Electron.io]: https://img.shields.io/badge/Electron-47848F?style=for-the-badge&logo=electron&logoColor=white
+[Electron-url]: https://www.electronjs.org/
+[MediaPipe.io]: https://img.shields.io/badge/MediaPipe-0097A7?style=for-the-badge&logo=google&logoColor=white
+[MediaPipe-url]: https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+[Vitest.io]: https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white
+[Vitest-url]: https://vitest.dev/
+[Biome.io]: https://img.shields.io/badge/Biome-60A5FA?style=for-the-badge&logo=biome&logoColor=white
+[Biome-url]: https://biomejs.dev/
+[Docker.io]: https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
+[Docker-url]: https://www.docker.com/
