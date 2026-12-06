@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
       target: dev
+      secrets:
+        - npmrc
     container_name: handfinity-hub
     restart: unless-stopped
     init: true
@@ -14,13 +16,15 @@ services:
     volumes:
       - ./:/app
       - hub_node_modules:/app/node_modules
-    command: sh -c "npm ci && exec npm run dev -w hub"
+    command: sh -c "[ -x node_modules/.bin/vite ] || npm ci; exec npm run dev -w hub"
 
   playground:
     build:
       context: .
       dockerfile: Dockerfile
       target: dev
+      secrets:
+        - npmrc
     container_name: handfinity-playground
     restart: unless-stopped
     init: true
@@ -31,7 +35,11 @@ services:
     volumes:
       - ./:/app
       - playground_node_modules:/app/node_modules
-    command: sh -c "npm ci && exec npm run dev -w playground"
+    command: sh -c "[ -x node_modules/.bin/vite ] || npm ci; exec npm run dev -w playground"
+
+secrets:
+  npmrc:
+    file: ${NPMRC_FILE:-~/.npmrc}
 
 volumes:
   hub_node_modules:
