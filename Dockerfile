@@ -1,4 +1,3 @@
-
 # syntax=docker/dockerfile:1
 ARG NODE_IMAGE=node:26-bookworm-slim
 
@@ -6,14 +5,14 @@ ARG NODE_IMAGE=node:26-bookworm-slim
 FROM ${NODE_IMAGE} AS base
 WORKDIR /app
 
-COPY package*.json ./
+COPY package*.json .npmrc ./
 COPY apps/playground/package.json ./apps/playground/
 COPY apps/hub/package.json ./apps/hub/
 COPY apps/desktop/package.json ./apps/desktop/
 COPY packages/engine/package.json ./packages/engine/
 COPY packages/vision/package.json ./packages/vision/
 
-RUN npm ci
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true npm ci
 
 COPY . .
 
@@ -21,7 +20,8 @@ COPY . .
 FROM base AS dev
 ENV NODE_ENV=development
 
-RUN chown -R node:node /app
+RUN mkdir -p /app/node_modules/.vite /app/node_modules/.cache \
+    && chown node:node /app /app/node_modules /app/node_modules/.vite /app/node_modules/.cache
 USER node
 
 EXPOSE 3000 3002
