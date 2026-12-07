@@ -36,6 +36,8 @@
   ],
   "devDependencies": {
     "@nlabrazi/config-biome": "^0.2.0",
-    "@nlabrazi/config-vitest": "^0.2.2"
+    "@nlabrazi/config-vitest": "^0.2.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "vitest": "^5.1.2"
   }
 }
