@@ -14,18 +14,18 @@
   "dependencies": {
     "@handfinity/engine": "1.0.0",
     "@handfinity/vision": "1.0.0",
-    "vue": "^3.5.47"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
-    "@electron/get": "^5.1.0",
+    "@electron/get": "^5.1.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.11",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vue/tsconfig": "^0.9.1",
-    "electron": "45.6.1",
+    "electron": "45.8.2",
     "tailwindcss": "^4.3.5",
-    "typescript": "~7.0.2",
-    "vite": "^8.4.1",
-    "vue-tsc": "^3.4.1"
+    "typescript": "~7.1.2",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.4"
   }
 }

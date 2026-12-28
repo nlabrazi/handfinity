@@ -15,8 +15,8 @@ services:
       - "3000:3000"
     volumes:
       - ./:/app
-      - hub_node_modules:/app/node_modules
-    command: sh -c "[ -x node_modules/.bin/vite ] || npm ci; exec npm run dev -w hub"
+      - /app/node_modules
+    command: ["npm", "run", "dev", "-w", "hub"]
 
   playground:
     build:
@@ -34,13 +34,9 @@ services:
       - "3002:3002"
     volumes:
       - ./:/app
-      - playground_node_modules:/app/node_modules
-    command: sh -c "[ -x node_modules/.bin/vite ] || npm ci; exec npm run dev -w playground"
+      - /app/node_modules
+    command: ["npm", "run", "dev", "-w", "playground"]
 
 secrets:
   npmrc:
     file: ${NPMRC_FILE:-~/.npmrc}
-
-volumes:
-  hub_node_modules:
-  playground_node_modules:
